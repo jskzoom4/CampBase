@@ -52,7 +52,7 @@ function seed() {
     members: { uidAlice: mem('앨리스', 'owner'), uidBob: mem('밥', 'member'), uidCarol: mem('캐롤', 'member') } };
   s[G + '/trips/gt'] = { title: '10월 팸 캠핑', startDate: ymd(3), endDate: ymd(4), campsiteName: '가평 숲속 야영장', region: '가평', memberUids: ['uidAlice', 'uidBob', 'uidCarol'], createdBy: 'uidAlice', createdAt: 'x', updatedBy: 'uidAlice',
     mealServings: 4, meals: [
-      { id: 'm1_lunch', day: 1, slot: 'lunch', dishes: [{ id: 'd1', name: '김밥' }] },
+      { id: 'm1_lunch', day: 1, slot: 'lunch', dishes: [{ id: 'd6', name: '오리 백숙', ingredients: [{ name: '오리' }, { name: '부추' }, { name: '마늘' }] }, { id: 'd1', name: '김밥' }] },
       { id: 'm1_dinner', day: 1, slot: 'dinner', dishes: [{ id: 'd2', recipeId: 'ck1', name: '삼겹살 구이', assigneeUid: 'uidBob' }, { id: 'd3', recipeId: 'ck10', name: '김치찌개' }] },
       { id: 'm2_breakfast', day: 2, slot: 'breakfast', servings: 3, dishes: [{ id: 'd4', recipeId: 'ck8', name: '짜파구리' }] },
       { id: 'mx', day: 1, slot: 'extra', label: '야식', dishes: [{ id: 'd5', recipeId: 'ck15', name: '마시멜로 스모어' }] } ] };
@@ -122,6 +122,8 @@ function seed() {
       await tryClick('.cook-trip-chip:has-text("홍천 가을 캠핑")'); await shot('23-cooking-plan-empty');
       await tryClick('.cook-trip-chip:has-text("10월 팸 캠핑")'); await shot('21-cooking-plan-filled');
       await tryClick('.dish-btn:has-text("김치찌개")'); await shot('21b-cooking-plan-recipe-open');
+      await tryClick('.dish-chip:has(.dish-btn:has-text("오리 백숙")) .more-btn'); await shot('21c-cooking-dish-menu-left'); await p.keyboard.press('Escape'); await sleep(150);
+      await tryClick('.dish-btn:has-text("오리 백숙")'); await shot('21d-cooking-custom-dish-ingredients');
       await tryClick('.meal-row[data-meal-row="m2_lunch"] [data-action="meal-add-dish"]'); await sleep(200);
       await p.fill('#mp-custom', '부대찌개').catch(() => {}); await p.fill('#mp-ings', '햄 200g, 라면사리 2개, 김치').catch(() => {}); await shot('22-modal-meal-picker');
       await tryClick('#modal-root [data-action="modal-close"]'); await sleep(250);

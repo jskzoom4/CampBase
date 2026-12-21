@@ -268,7 +268,10 @@
   지금 메뉴에 있는 것: 리스트(장비에서 불러오기·이름 변경·초기화·템플릿으로 저장·그룹으로 보내기·삭제), 소분류(이름 변경), 항목(이름·개수 고치기·삭제, 장보기면 집에 있어요), 캠핑 기록(삭제), 일정 패널(수정·새 리스트·삭제), 그룹 행(멤버·이름 변경·백업·삭제/나가기),
   식단 끼니(다 먹었어요·옮기기·비우기·지우기), 식단 메뉴(담당자·옮기기·빼기), 사이트 배치 카드·편집(이름·크기·복제·일정 연결·삭제).
   **Gear는 예외**: 장비 줄은 연필(수정) + X(삭제, `gear-del`, 확인 후 되돌리기) 버튼, 카테고리 관리는 "장비 추가" 옆에 바로 보이는 버튼(사용자 요청).
-  메뉴 위치는 `placeMenu()`: 아래로 펼쳐서 하단 탭바(위쪽 끝)를 넘으면 위로, 위도 모자라면 화면 안에 `position:fixed`로(넘치면 메뉴 안 스크롤). #main을 스크롤하면 닫힌다.
+  메뉴 위치는 `placeMenu()`: 기준은 **보이는 영역** `menuClipBox()` = 화면 ∩ 잘라내는 조상(#main·.modal-body — 데스크톱은 #main 왼쪽이 사이드바).
+  세로: 아래로 펼쳐서 하단 탭바·보이는 영역을 넘으면 위로, 위도 모자라면 `position:fixed`로 화면 안에(넘치면 메뉴 안 스크롤).
+  가로: 기본 오른쪽 맞춤인데 왼쪽이 잘리면(⋯가 본문 왼쪽 끝 가까이, 예: 식단표 메뉴 칩) `.more.left`(왼쪽 맞춤), 그래도 안 들어가면 `position:fixed`로 보이는 영역 안에(`fixedOrigin()`으로 transform 조상 보정).
+  열고 닫을 때 인라인 위치는 `resetMenuStyle()`로 지운다. #main을 스크롤하면 닫힌다.
   테스트에서 메뉴 안 버튼은 `tests/ui-helpers.js`의 `menuClick(page, selector)`로 누른다(메뉴를 열고 누름). Gear 선택 모드 동작은 `gearAction(page, action, ids)`(선택 모드로 고르고 액션 바 버튼을 누름).
 - **모달**: `openModal()`이 오른쪽 위 닫기(X, `data-action="modal-close"`)를 자동으로 넣는다. Esc로 닫기, 나타남/사라짐 효과(fade+scale, `prefers-reduced-motion`이면 없음).
   열리면 첫 입력칸(없으면 첫 버튼)으로 초점, Tab은 모달 안에서만, 닫히면 연 버튼으로 초점 복귀(다시 그려졌으면 같은 data-action 버튼, 메뉴 항목이면 그 ⋯ 버튼).
@@ -297,6 +300,7 @@
 - **Home 통계**: 캠핑 기록·준비물 체크 두 가지(보유 장비 통계는 없앰, 예전 `homeWidgets.gear` 값은 무시). 휴대폰은 가로 막대(`.stat-bars`), 데스크톱은 원형. 0개 항목은 범례·막대 모두 숨김.
 - **보이는지 확인할 때 `offsetParent`를 쓰지 말 것**: `position:fixed` 요소(탭바·메뉴·액션 바)는 보여도 `offsetParent`가 `null`이다. 앱은 `isShown(el)`(계산된 display/visibility + 크기),
   테스트는 Playwright `isVisible()`이나 `elementFromPoint`(실제로 눌리는지)를 쓴다. 메뉴가 탭바에 가리는지는 메뉴 항목 가운데를 `elementFromPoint`로 확인.
+- **CSS를 지울 때는 규칙 전체(선택자부터 `}`까지)를 지울 것**: 여러 줄 규칙의 둘째 줄만 남으면 바로 다음 규칙이 통째로 무효가 된다(예전에 `.recipe-head` 둘째 줄이 남아 `.dr-ings`가 깨졌음). `tests/ui-clip-t.test.js` 1번이 검사.
 - 화면을 바꾸면 `node tests/screenshots.js <폴더> [docs 폴더]`로 390px·1280px × 밝은/어두운 모드 스크린샷을 찍어 확인할 수 있다(자동 테스트 아님).
 
 ## 꼭 지킬 규칙
@@ -320,7 +324,7 @@
   서명은 워크플로가 `android/app/build.gradle`에 `signingConfigs.debug`(이 파일 직접 지정)를 덧붙여서 한다. `~/.android/debug.keystore`에 복사하는 방식은 Actions에서 무시돼 build-9까지 매번 다른 키로 서명됐었다. 빌드 후 APK의 SHA-1을 검사해 다르면 빌드를 멈춘다.
 - `window.__FIREBASE_MODULES__`(가짜 SDK 주입)와 `window.__FIREBASE_EMULATOR__`(에뮬레이터 연결)는 테스트 전용 훅이다. 지우지 말 것.
 
-## 테스트 (변경할 때마다 아래 열일곱 개는 꼭 실행(`npm test`), 새 기능에는 테스트 추가)
+## 테스트 (변경할 때마다 아래 열여덟 개는 꼭 실행(`npm test`), 새 기능에는 테스트 추가)
 ```
 node tests/shared-app.test.js   # 로그인 화면/로그인 유지/로그아웃, 사용자 A·B 개인 공간 분리, 같은 계정 두 기기 실시간 동기화,
                                 # 위젯(계정 기준), 백업, legacy 가져오기(중복 건너뛰기), APK 네이티브 로그인 경로, 오프라인/권한/미리보기 모드,
@@ -348,9 +352,11 @@ node tests/trip-route-r.test.js # 일정 주소·경유지(R): 만들기·수정
 node tests/layouts-q.test.js    # 사이트 배치(Q): 장비 배치용 크기(저장·수정·비우기·하나만 막기·종류 기본값·목록 표시·보내기·백업), parseSiteSize, 후기에서 배치 만들기,
                                 # 하위 메뉴(데스크톱·휴대폰)·빈 화면, 장비 놓기(크기 입력 이어가기·직접 추가·빠른 칩), 끌기·0.1m·회전·위치·빼기(되돌리기)·키보드·터치,
                                 # 판정 규칙(겹침·밖·스트링·타프·통로·원형·회전), 자동 배치(가능·어려움+부족·되돌리기·1초), 그룹(실시간·동시 수정·내 장비·비멤버·백업·삭제), 연결, 390px 도구 막대, 대비·앰버
+node tests/ui-clip-t.test.js    # 화면 잘림(T): 스타일 구조(규칙 밖으로 떨어진 선언·짝 없는 괄호), 직접 넣은 메뉴 재료 목록 들여쓰기 없음,
+                                # 왼쪽 끝 ⋯ 메뉴(식단표 메뉴 칩)가 사이드바·화면 밖으로 안 잘림, 모든 탭 ⋯ 메뉴 눌림·가로 넘침 없음(900·1280·390·360px)
 ```
 - `playwright`가 필요하다. 없으면 `npm i --no-save playwright` 후, 브라우저가 없으면 `npx playwright install chromium`. 크롬 경로는 `CHROMIUM_PATH`.
-- 테스트마다 `python3 -m http.server`를 고정 포트(8765~8778·8780~8784, 스크린샷 8779)로 띄운다(끝날 때 `process.on('exit')`로 서버 종료). 테스트를 강제로 멈추면(timeout 등) 서버가 남아서 **다음 실행이 예전 코드를 받는다** → `pgrep -fa http.server`로 확인해서 정리.
+- 테스트마다 `python3 -m http.server`를 고정 포트(8765~8778·8780~8785, 스크린샷 8779)로 띄운다(끝날 때 `process.on('exit')`로 서버 종료). 테스트를 강제로 멈추면(timeout 등) 서버가 남아서 **다음 실행이 예전 코드를 받는다** → `pgrep -fa http.server`로 확인해서 정리.
 - 테스트는 `docs/`를 임시 폴더에 복사하고 테스트용 설정값으로 바꿔서 실행하므로 실제 Firebase에 접속하지 않는다.
 - 가짜 SDK(`tests/fake-firestore.js`)는 Auth(로그인 사용자 주입, localStorage 유지), `query/where`, `updateDoc`(arrayUnion 등), 규칙(users/{uid}는 본인만, 그룹 규칙)도 흉내 낸다.
 - 규칙·실제 SDK 테스트(Java 11+ 필요, Firebase 에뮬레이터):
